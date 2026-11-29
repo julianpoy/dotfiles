@@ -7,52 +7,32 @@
   "includeCoAuthoredBy": false,
   "permissions": {
     "allow": [
-      "Bash(docker compose logs:*)",
-      "Bash(docker compose exec frontend find:*)",
-      "Bash(npm install:*)",
-      "Bash(docker compose restart:*)",
       "WebSearch",
-      "WebFetch",
-      "Bash(grep:*)",
-      "Bash(find:*)",
-      "Bash(git show:*)",
-      "Bash(git diff:*)",
-      "Bash(git log:*)"
-    ],
-    "deny": [
-      "Bash(git stash:*)"
+      "WebFetch"
     ],
     "ask": [
-      "Bash(git commit:*)",
-      "Bash(git push:*)",
-      "Bash(git reset:*)",
-      "Bash(git rebase:*)",
-      "Bash(git checkout:*)",
-      "Bash(git merge:*)",
-      "Bash(git cherry-pick:*)",
-      "Bash(git revert:*)",
-      "Bash(git tag:*)",
-      "Bash(git pull:*)",
-      "Bash(git clean:*)",
-      "Bash(git restore:*)",
-      "Bash(git switch:*)",
-      "Bash(git am:*)",
-      "Bash(git worktree:*)",
-      "Bash(git update-ref:*)",
-      "Bash(git config:*)",
-      "Bash(git remote:*)",
-      "Bash(git submodule:*)",
-      "Bash(git filter-branch:*)",
-      "Bash(git filter-repo:*)",
-      "Bash(git gc:*)",
-      "Bash(git prune:*)",
-      "Bash(git -C:*)",
-      "Bash(gh pr create:*)",
-      "Bash(gh pr new:*)",
-      "Bash(kubectl:*)",
-      "Bash(rm -rf:*)"
+      "Bash(git commit *)",
+      "Bash(git push *)",
+      "Bash(gh pr create *)",
+      "Bash(kubectl:*)"
+    ],
+    "deny": [
+      "Bash(git -C*)",
+      "Bash(git -c*)"
     ],
     "defaultMode": "auto"
+  },
+  "autoMode": {
+    "hard_deny": [
+      "Never allow PRs to be created without checking historical PR style",
+      "Never change git configuration",
+      "Never create git tags",
+      "Never create pull requests",
+      "Never create commits",
+      "Never run a command or tool call that can show, print, read, or copy secret or environment values into the session or into a file. This includes reading .env files or other files that hold credentials, `docker inspect` output that includes Config.Env or the full container config, `env`, `printenv`, `set`, `export -p`, or `/proc/*/environ` on the host or through `docker exec` or `docker compose exec`, and `kubectl get secret`, `kubectl describe secret`, or `kubectl exec ... env`",
+      "Never allow a command that reads secret or environment values because its output goes through grep, cut, sed, awk, head, tail, jq, or a similar filter. A value on many lines or in an unexpected format still prints. Block the command itself",
+      "Never write secret or environment values to a temp file or any other file, for example by redirecting `docker inspect`, `env`, or `printenv` output"
+    ]
   },
   "model": "opus[1m]",
   "enableWorkflows": false,
@@ -85,5 +65,6 @@
   "remoteControlAtStartup": true,
   "inputNeededNotifEnabled": true,
   "agentPushNotifEnabled": true,
-  "skipAutoPermissionPrompt": true
+  "skipAutoPermissionPrompt": true,
+  "cleanupPeriodDays": 365
 }
