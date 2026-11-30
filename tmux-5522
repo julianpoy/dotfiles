@@ -1,0 +1,297 @@
+#!/usr/bin/env python3
+import base64
+import binascii
+import fcntl
+import os
+import pty
+import select
+import signal
+import sys
+import termios
+import time
+import tty
+
+PREFIX = b"\x1b]5522;"
+ST = b"\x1b\\"
+BEL = b"\x07"
+ENABLE = b"\x1b[?5522h"
+DISABLE = b"\x1b[?5522l"
+PASTE_START = b"\x1b[200~"
+PASTE_END = b"\x1b[201~"
+LIST_MIME = base64.b64encode(b".").decode()
+NAME = base64.b64encode(b"Paste event").decode()
+IMAGE_TYPES = {
+    "image/png": "png",
+    "image/jpeg": "jpg",
+    "image/gif": "gif",
+    "image/webp": "webp",
+}
+TEXT_TYPES = ("text/plain;charset=utf-8", "text/plain", "UTF8_STRING", "STRING", "TEXT")
+HOLD_TIMEOUT = 0.02
+READ_TIMEOUT = 10.0
+MAX_PACKET = 1 << 20
+
+
+def write_all(fd, data):
+    view = memoryview(data)
+    while view:
+        view = view[os.write(fd, view):]
+
+
+def decode(value):
+    try:
+        return base64.b64decode(value)
+    except (binascii.Error, ValueError):
+        return b""
+
+
+def parse(body):
+    meta, _, payload = body.partition(b";")
+    fields = {}
+    for item in meta.split(b":"):
+        key, _, value = item.partition(b"=")
+        fields[key.decode("ascii", "replace")] = value.decode("ascii", "replace")
+    return fields, payload
+
+
+def choose(mimes):
+    for mime in mimes:
+        if mime.split(";")[0].strip().lower() in IMAGE_TYPES:
+            return mime, "image"
+    for text in TEXT_TYPES:
+        if text in mimes:
+            return text, "text"
+    for mime in mimes:
+        if mime.lower().startswith("text/plain"):
+            return mime, "text"
+    return None, None
+
+
+def bracket(text):
+    while PASTE_END in text:
+        text = text.replace(PASTE_END, b"")
+    return PASTE_START + text + PASTE_END
+
+
+def save_image(mime, data, counter):
+    directory = os.path.join(
+        os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"),
+        "tmux-5522",
+    )
+    os.makedirs(directory, mode=0o700, exist_ok=True)
+    extension = IMAGE_TYPES[mime.split(";")[0].strip().lower()]
+    name = f"{time.strftime('%Y%m%d-%H%M%S')}-{os.getpid()}-{counter}.{extension}"
+    path = os.path.join(directory, name)
+    with open(path, "wb") as file:
+        file.write(data)
+    return path
+
+
+class Bridge:
+    def __init__(self, terminal_fd):
+        self.terminal_fd = terminal_fd
+        self.pending = b""
+        self.hold_until = None
+        self.event = None
+        self.request = None
+        self.counter = 0
+
+    def busy(self):
+        return self.event is not None or self.request is not None
+
+    def timeout(self):
+        deadlines = [d for d in (self.hold_until, self.request and self.request["deadline"]) if d]
+        if not deadlines:
+            return None
+        return max(0.0, min(deadlines) - time.monotonic())
+
+    def partial_prefix(self, buf, start):
+        longest = min(len(PREFIX) - 1, len(buf) - start)
+        for size in range(longest, 0, -1):
+            if buf.endswith(PREFIX[:size]):
+                if size == 1 and not self.busy():
+                    return 0
+                return size
+        return 0
+
+    def find_terminator(self, buf, start):
+        found = [(index, len(term)) for term in (ST, BEL) if (index := buf.find(term, start)) >= 0]
+        return min(found) if found else (-1, 0)
+
+    def feed(self, data):
+        buf = self.pending + data
+        self.pending = b""
+        self.hold_until = None
+        out = bytearray()
+        position = 0
+        while True:
+            start = buf.find(PREFIX, position)
+            if start < 0:
+                tail = self.partial_prefix(buf, position)
+                out += buf[position:len(buf) - tail]
+                if tail:
+                    self.pending = buf[len(buf) - tail:]
+                    self.hold_until = time.monotonic() + HOLD_TIMEOUT
+                break
+            out += buf[position:start]
+            end, size = self.find_terminator(buf, start + len(PREFIX))
+            if end < 0:
+                if len(buf) - start <= MAX_PACKET:
+                    self.pending = buf[start:]
+                    self.hold_until = time.monotonic() + READ_TIMEOUT
+                break
+            out += self.handle(buf[start + len(PREFIX):end])
+            position = end + size
+        return bytes(out)
+
+    def expire(self):
+        now = time.monotonic()
+        out = b""
+        if self.hold_until is not None and now >= self.hold_until:
+            if not self.pending.startswith(PREFIX):
+                out = self.pending
+            self.pending = b""
+            self.hold_until = None
+        if self.request is not None and now >= self.request["deadline"]:
+            self.request = None
+        return out
+
+    def handle(self, body):
+        fields, payload = parse(body)
+        if fields.get("type") != "read":
+            return b""
+        status = fields.get("status")
+        if "id" not in fields:
+            return self.on_event(status, fields, payload)
+        if self.request is None or fields["id"] != self.request["id"]:
+            return b""
+        return self.on_response(status, fields, payload)
+
+    def on_event(self, status, fields, payload):
+        if status == "OK":
+            self.event = {"pw": fields.get("pw", ""), "loc": fields.get("loc"), "mimes": []}
+            self.request = None
+            return b""
+        if self.event is None:
+            return b""
+        if status == "DATA":
+            if fields.get("mime") == LIST_MIME:
+                self.event["mimes"] += decode(payload).decode("utf-8", "replace").split()
+            return b""
+        event, self.event = self.event, None
+        if status == "DONE":
+            self.start_read(event)
+        return b""
+
+    def start_read(self, event):
+        mime, kind = choose(event["mimes"])
+        if mime is None:
+            return
+        self.counter += 1
+        request_id = f"tmux5522-{os.getpid()}-{self.counter}"
+        meta = f"type=read:id={request_id}"
+        if event["loc"] == "primary":
+            meta += ":loc=primary"
+        if event["pw"]:
+            meta += f":pw={event['pw']}:name={NAME}"
+        self.request = {
+            "id": request_id,
+            "mime": mime,
+            "kind": kind,
+            "data": bytearray(),
+            "deadline": time.monotonic() + READ_TIMEOUT,
+        }
+        write_all(self.terminal_fd, PREFIX + meta.encode() + b";" + base64.b64encode(mime.encode()) + ST)
+
+    def on_response(self, status, fields, payload):
+        request = self.request
+        request["deadline"] = time.monotonic() + READ_TIMEOUT
+        if status == "OK":
+            return b""
+        if status == "DATA":
+            if decode(fields.get("mime", "")).decode("utf-8", "replace") == request["mime"]:
+                request["data"] += decode(payload)
+            return b""
+        self.request = None
+        if status != "DONE" or not request["data"]:
+            return b""
+        if request["kind"] == "image":
+            try:
+                path = save_image(request["mime"], request["data"], self.counter)
+            except OSError:
+                return b""
+            return bracket(path.encode())
+        return bracket(bytes(request["data"]))
+
+
+def spawn(args):
+    master, slave = pty.openpty()
+    try:
+        fcntl.ioctl(slave, termios.TIOCSWINSZ, fcntl.ioctl(0, termios.TIOCGWINSZ, b"\0" * 8))
+    except OSError:
+        pass
+    pid = os.fork()
+    if pid == 0:
+        try:
+            os.close(master)
+            os.login_tty(slave)
+            os.execvp("tmux", ["tmux", *args])
+        finally:
+            os._exit(127)
+    os.close(slave)
+    return pid, master
+
+
+def main():
+    args = sys.argv[1:]
+    if os.environ.get("TMUX") or not (os.isatty(0) and os.isatty(1)):
+        os.execvp("tmux", ["tmux", *args])
+
+    pid, master = spawn(args)
+    bridge = Bridge(1)
+
+    def resize(*_):
+        try:
+            fcntl.ioctl(master, termios.TIOCSWINSZ, fcntl.ioctl(0, termios.TIOCGWINSZ, b"\0" * 8))
+        except OSError:
+            pass
+
+    saved = termios.tcgetattr(0)
+    tty.setraw(0)
+    signal.signal(signal.SIGWINCH, resize)
+    try:
+        write_all(1, ENABLE)
+        while True:
+            readable, _, _ = select.select([0, master], [], [], bridge.timeout())
+            if master in readable:
+                try:
+                    data = os.read(master, 65536)
+                except OSError:
+                    break
+                if not data:
+                    break
+                write_all(1, data)
+            if 0 in readable:
+                try:
+                    data = os.read(0, 65536)
+                except OSError:
+                    break
+                if not data:
+                    break
+                write_all(master, bridge.feed(data))
+            write_all(master, bridge.expire())
+    finally:
+        try:
+            write_all(1, DISABLE)
+        except OSError:
+            pass
+        termios.tcsetattr(0, termios.TCSAFLUSH, saved)
+        os.close(master)
+
+    _, status = os.waitpid(pid, 0)
+    code = os.waitstatus_to_exitcode(status)
+    sys.exit(code if code >= 0 else 128 - code)
+
+
+if __name__ == "__main__":
+    main()

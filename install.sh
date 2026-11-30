@@ -44,6 +44,8 @@ ln -sf "$DOTFILES_DIR/init.lua" "$HOME/.config/nvim/init.lua"
 
 # Tmux config
 ln -sf "$DOTFILES_DIR/.tmux.conf" "$HOME/.tmux.conf"
+ln -sf "$DOTFILES_DIR/tmux-5522" "$HOME/.local/bin/tmux-5522"
+fish -c "alias tmux='~/.local/bin/tmux-5522' && funcsave tmux"
 
 # Claude config
 curl -fsSL https://claude.ai/install.sh | bash
