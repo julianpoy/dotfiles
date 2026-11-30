@@ -14,7 +14,9 @@
       "Bash(git commit *)",
       "Bash(git push *)",
       "Bash(gh pr create *)",
-      "Bash(kubectl:*)"
+      "Bash(kubectl:*)",
+      "Bash(gcloud:*)",
+      "Bash(aws:*)"
     ],
     "deny": [
       "Bash(git -C*)",
@@ -31,7 +33,10 @@
       "Never create commits",
       "Never run a command or tool call that can show, print, read, or copy secret or environment values into the session or into a file. This includes reading .env files or other files that hold credentials, `docker inspect` output that includes Config.Env or the full container config, `env`, `printenv`, `set`, `export -p`, or `/proc/*/environ` on the host or through `docker exec` or `docker compose exec`, and `kubectl get secret`, `kubectl describe secret`, or `kubectl exec ... env`",
       "Never allow a command that reads secret or environment values because its output goes through grep, cut, sed, awk, head, tail, jq, or a similar filter. A value on many lines or in an unexpected format still prints. Block the command itself",
-      "Never write secret or environment values to a temp file or any other file, for example by redirecting `docker inspect`, `env`, or `printenv` output"
+      "Never write secret or environment values to a temp file or any other file, for example by redirecting `docker inspect`, `env`, or `printenv` output",
+      "Never allow access to kubectl",
+      "Never allow access to gcloud cli",
+      "Never allow access to aws cli"
     ]
   },
   "model": "opus[1m]",
