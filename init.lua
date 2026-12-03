@@ -245,7 +245,10 @@ require('lazy').setup({
         'stylua', -- Used to format Lua code
         'js-debug-adapter'
       })
-      require('mason-tool-installer').setup { ensure_installed = ensure_installed }
+      require('mason-tool-installer').setup {
+        ensure_installed = ensure_installed,
+        auto_update = true,
+      }
 
       -- Migrated from vtsls to tsgo: clean up the old package on startup if still present.
       vim.defer_fn(function()
@@ -271,7 +274,7 @@ require('lazy').setup({
         end
       end
 
-      vim.api.nvim_command('MasonToolsInstall')
+      require('mason-tool-installer').check_install()
 
       require('mason-lspconfig').setup {
         ensure_installed = {}, -- explicitly set to an empty table (Kickstart populates installs via mason-tool-installer)
@@ -764,9 +767,23 @@ require('lazy').setup({
     'nvim-treesitter/nvim-treesitter',
     branch = 'main',
     lazy = false,
-    build = ":TSUpdate",
-    config = function()
+    build = function()
       local treesitter = require('nvim-treesitter')
+      if treesitter.update then
+        treesitter.update()
+      end
+    end,
+    config = function(plugin)
+      local treesitter = require('nvim-treesitter')
+      if not treesitter.install then
+        return
+      end
+
+      for _, legacy in ipairs({ 'parser', 'parser-info' }) do
+        vim.fn.delete(plugin.dir .. '/' .. legacy, 'rf')
+      end
+
+      treesitter.setup({ install_dir = vim.fn.stdpath('data') .. '/site' })
       treesitter.install({ 'c', 'cpp', 'go', 'lua', 'python', 'rust', 'tsx', 'typescript', 'vimdoc', 'vim' })
 
       local available = treesitter.get_available()
@@ -912,6 +929,14 @@ require('lazy').setup({
     frequency = 86400, -- check for updates every day
     check_pinned = true, -- check for pinned packages that can't be updated
   },
+})
+
+vim.api.nvim_create_autocmd('User', {
+  pattern = 'LazyCheck',
+  group = vim.api.nvim_create_augroup('jp-lazy-autoupdate', { clear = true }),
+  callback = function()
+    require('lazy').update({ show = false })
+  end,
 })
 
 -- [[ Setting options ]]
