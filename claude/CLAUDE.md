@@ -11,4 +11,4 @@
 - Commits should be simply worded, be direct, and should match the style of my previous commits in this repo.
 - Whenever referencing version numbers (whether those be dates, or package versions, etc) you _must_ check what the latest version is. Too many times you've added a package with an entirely outdated version. Your "knowledge" is out of date, so always check!
 - Generally, when running commands, I prefer you to group git operations in a separate action from non-git operations
-- You aren't allowed to use `git -C`
+- You aren't allowed to use `git -C` or `git -c` - both will result in a rejected command
