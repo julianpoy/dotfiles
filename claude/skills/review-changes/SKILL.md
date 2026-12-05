@@ -1,6 +1,6 @@
 ---
 name: review-changes
-description: "Multi-agent review of staged or unstaged git changes, the current branch, or the last N commits, for bugs, functionality, related code outside the diff that must change too, over-complexity, best practices, repo practice adherence, and style and naming adherence. Can apply the verified fixes."
+description: "Multi-agent review of staged or unstaged git changes, the current branch, or the last N commits, for bugs, functionality, related code outside the diff that must change too, the approach and its assumptions, best practices, repo practice adherence, and style and naming adherence. Can apply the verified fixes."
 when_to_use: "Use when the user asks to spin up or launch a number of agents to review the staged or unstaged changes, the current branch, or the last few commits, for example \"Please spin up 3 agents and review the staged changes. Apply the changes you feel relevant.\" or \"Spin up 4 agents and review the last 2 commits.\""
 argument-hint: "[agent-count] [staged|unstaged|branch|HEAD~N] [apply]"
 allowed-tools: Bash(git diff *) Bash(git status *) Bash(git ls-files *) Bash(git log *) Bash(git rev-parse *) Bash(git symbolic-ref *) Bash(gh pr view *)
@@ -54,36 +54,45 @@ Done when all three values are set and the scope has changes. For the staged, un
 
 ## Step 2: Write the requirements
 
-Write the requirements of the change as a numbered list. Use these sources, in this order:
+Write the requirements of the change as two numbered lists. Number the user requirements U1, U2, and so on. Number the agent requirements A1, A2, and so on.
+
+User requirements are what the user wrote in their own words. Use these sources:
 
 1. A spec, issue, or file that the user gave.
-2. What the user asked for in this conversation.
-3. For the branch scope, the title and body of the PR from Step 1.
-4. For the branch and HEAD~N scopes, the commit messages. Get them with `git log --format=%B {commit range}`.
+2. The user's own messages in this conversation.
 
-State what the change must do, in the user's terms. Leave out how you built it, the trade-offs you chose, and why the code looks the way it does. The reviewers must judge the code without your reasoning.
+Agent requirements are what the coding agent added during the work. Use these sources:
 
-If there is no source, write "No requirements available." Requirements that you infer from the diff are not requirements.
+1. Plans that the agent wrote, also when the user approved them. Approval of a plan does not make each item in it a user requirement.
+2. For the branch scope, the title and body of the PR from Step 1.
+3. For the branch and HEAD~N scopes, the commit messages. Get them with `git log --format=%B {commit range}`.
+4. Each other source that the user did not write. If you cannot tell who wrote a source, put its items in this list.
 
-Done when each item is a requirement from a source, or the list says "No requirements available."
+State what the change must do. Leave out how you built it, the trade-offs you chose, and why the code looks the way it does. The reviewers must judge the code without your reasoning.
+
+If a list has no source, write "None available." for it. Requirements that you infer from the diff are not requirements.
+
+Done when each item is a requirement from a source of its list, or the list says "None available."
 
 ## Step 3: Assign areas to agents
 
-The areas are in "Review areas" below. They are in two groups:
+The areas are in "Review areas" below. They are in three groups:
 
-- Code group: Bugs, Over-complexity, Best practices, Style. Each code reviewer gets all four areas. The code reviewers do the same review independently.
+- Code group: Bugs, Best practices, Style. Each code reviewer gets all three areas. The code reviewers do the same review independently.
 - Other group: Functionality, Related code, Repo practice. The other reviewers split these areas.
+- Approach: one agent, the skeptic, gets only this area. When there are 2 or more agents, the skeptic never shares its agent with another area.
 
 Use this table exactly.
 
-| Agents | Code reviewers | Other reviewers |
-|---|---|---|
-| 1 | One agent does all seven areas | |
-| 2 | 1 | A: Functionality, Related code, Repo practice |
-| 3 | 2 | A: Functionality, Related code, Repo practice |
-| 4 | 2 | A: Functionality. B: Related code, Repo practice |
-| 5 | 3 | A: Functionality. B: Related code, Repo practice |
-| 6+ | Agents minus 3 | A: Functionality. B: Related code. C: Repo practice |
+| Agents | Code reviewers | Other reviewers | Skeptic |
+|---|---|---|---|
+| 1 | One agent does all seven areas | | |
+| 2 | One agent does the code group and the other group | | 1 |
+| 3 | 1 | A: Functionality, Related code, Repo practice | 1 |
+| 4 | 2 | A: Functionality, Related code, Repo practice | 1 |
+| 5 | 2 | A: Functionality. B: Related code, Repo practice | 1 |
+| 6 | 3 | A: Functionality. B: Related code, Repo practice | 1 |
+| 7+ | Agents minus 4 | A: Functionality. B: Related code. C: Repo practice | 1 |
 
 The diff is large when it has more than 15 changed files or more than 1000 changed lines. Use the last line of `{diff command} --stat`, and add each untracked file in scope with its line count.
 
@@ -127,8 +136,13 @@ You are one of {AGENT_COUNT} reviewers of code changes in {repo path}. Review on
 
 Do the review yourself. Do not start the review-changes skill or any other review skill, and do not launch agents.
 
-Requirements:
-{numbered requirements, or "No requirements available."}
+The user wrote the user requirements. The coding agent added the agent requirements, and the user did not check each one.
+
+User requirements:
+{numbered user requirements, or "None available."}
+
+Agent requirements:
+{numbered agent requirements, or "None available."}
 
 Changes to review:
 - Run `{diff command}` to get the diff.
@@ -144,13 +158,13 @@ Rules:
 - You are read-only. Use only commands that read: file reads, searches, `git diff`, `git log`, `git show`, `git blame`, and web searches. Leave files, the git index, databases, and containers as they are.
 - Read the full changed files, not only the diff hunks. Read callers, callees, and similar existing code to confirm each finding.
 - Report problems in the changed code, problems that the change causes in other code, and code outside the diff that must change with it.
-- Each finding needs evidence: a concrete failure scenario, a rule and the file it is written in, a requirement number, a named smell, or existing code that the change differs from. A finding with no evidence is not a finding.
+- Each finding needs evidence: a concrete failure scenario, a rule and the file it is written in, a requirement number, a named smell, existing code that the change differs from, or, for Approach, the hole in the current approach and the existing code or docs that show it. A finding with no evidence is not a finding.
 - CLAUDE.md and documented repo standards override the smells. If the repo accepts a pattern, the smell does not apply.
 - Skip what the linter, formatter, or type checker already catches.
 - A documented rule that the code breaks is a violation. A smell or a preference is a judgement call.
 - If you find nothing, return "No findings."
 
-Return only this list, most severe first. Keep each finding under 80 words, not counting the quoted code:
+Return only this list, most severe first. Keep each finding under 80 words, or under 150 words for an Approach finding, not counting the quoted code:
 
 ### {n}. {short title}
 - Area: {area}
@@ -171,13 +185,16 @@ Done when every agent has returned.
 
 1. Merge duplicate findings. Record each area that found each one. For a code group finding, also record how many code reviewers found it, for example "found by 2 of 3". Count only the code reviewers that had the file of the finding. A finding that only one reviewer found stays in. The count does not replace step 2.
 2. Open the cited code for each finding and confirm that the problem is real at that location. Agent findings are claims, not facts. Remove each finding that you cannot confirm. For each file that you recorded in Step 1 with uncommitted changes, open it with `git show HEAD:` and the file path, not from disk.
-3. If you wrote this code, you are biased toward it. A finding is still valid when the code does what you meant it to do. Skip a finding for a deliberate choice only when the user agreed to that choice in this conversation, and say where.
+3. If you wrote this code, you are biased toward it. A finding is still valid when the code does what you meant it to do. Skip a finding for a deliberate choice only when the user agreed to that choice in this conversation, and say where. Approval of a plan that you wrote is not agreement to each choice in it. An earlier review in this conversation does not decide a verdict. The user often does not read Skip findings, so a Skip that the user did not apply is not a rejection. Judge each finding again from the start, and do not copy its earlier verdict. Only a user message that rejects the finding dismisses it.
 4. If two findings conflict, choose one and give the reason.
-5. Check the "Related code" coverage table. Open each peer with the status "missed", and each peer with the status "not needed" that has a weak reason or no reason. If a "not needed" reason is wrong, change the row to "missed" and add a finding. If a peer that you know about is not in the table, add it. The table is for your check only. Do not put it in the report. A missed peer becomes a normal finding, so nothing from the table is lost.
-6. Give each finding a verdict:
-   - **Apply**: a real bug, a missing or wrong requirement, a violation of a documented rule, a mismatch with nearby code style, an unclear name as described in "Style adherence", a related code peer that must get the same change, or a simplification with the same behavior.
-   - **Skip**: a judgement call that nearby code does not support, a speculative risk, work outside the requirements (a missed related code peer is not outside them), or a fix that costs more than the problem.
+5. For each Approach finding, confirm that the hole is real, that the alternative closes it, and that the alternative meets each user requirement that it does not propose to change.
+6. Check the "Related code" coverage table. Open each peer with the status "missed", and each peer with the status "not needed" that has a weak reason or no reason. If a "not needed" reason is wrong, change the row to "missed" and add a finding. If a peer that you know about is not in the table, add it. The table is for your check only. Do not put it in the report. A missed peer becomes a normal finding, so nothing from the table is lost.
+7. Give each finding a verdict:
+   - **Apply**: a real bug, a missing or wrong requirement, a violation of a documented rule, a mismatch with nearby code style, an unclear name as described in "Style adherence", a related code peer that must get the same change, code that the change made unused, a simplification with the same behavior, or an Approach finding where the hole is real and the alternative closes it at a cost that the hole justifies.
+   - **Skip**: a judgement call that nearby code does not support, a speculative risk, work outside the requirements (a missed related code peer is not outside them), a fix that costs more than the problem, or an Approach alternative that only moves the cost to a different place.
    - **Ask**: a fix that CLAUDE.md says needs the user's confirmation, or a fix that needs a product decision.
+
+   A large Approach alternative is not a reason to skip it by itself. Compare the cost with the hole.
 
 Done when each finding has a verdict and a one-line reason.
 
@@ -192,21 +209,30 @@ If APPLY is true:
 3. Run the verification commands in CLAUDE.md. Fix failures that your edits caused. Report failures that were there before your edits.
 4. Review once. The user decides if another review is necessary. Each pass finds new judgement calls, so repeated passes do not reach a clean result.
 
-Report the findings grouped by area, in the order of "Review areas", so a clean area does not hide a failing one. Number the findings across the full report so the user can select them by number. For each finding, give the number, file:line, verdict, and a one-line reason. If there is more than one code reviewer, also give the count from Step 5 for each code group finding. Put the Ask findings together at the end, each with its question. If APPLY is true, add the verification result (pass, or the failing output), and list each edit in a file that you recorded in Step 1 with uncommitted changes. End with one line for each area: its finding count and its worst finding.
+Report the findings grouped by area, in the order of "Review areas", so a clean area does not hide a failing one. Do not write the heading/body for an area that has 0 findings (Ask findings do not count towards this number, since they are present in the Ask section instead). Number the findings across the full report so the user can select them by number. For each finding, give the number, file:line, and verdict. Then describe it in one of two ways:
+
+- A simple finding, such as a rename or a small style fix: one sentence that says what is wrong and what to change. For example: "`recipes` holds only the filtered recipes, so rename it to `filteredRecipes`."
+- A finding that needs more detail to approve or deny: two short sentences.
+  - Problem: what goes wrong, with one concrete example.
+  - Fix: what to change.
+
+Findings from Bugs and Approach usually need the second way.
+
+An Ask finding always uses three short sentences:
+
+- Problem: what goes wrong, with one concrete example.
+- Question: what the user must decide.
+- Suggested Action: the answer that you recommend, and why.
+
+For Skip, add the reason in a few words. Write each finding for a reader who saw only the report. Do not use requirement numbers, reviewer roles, or other labels that only the agents saw. Names from the code are fine.
+
+If there is more than one code reviewer, also give the count from Step 5 for each code group finding. Put the Ask findings together at the end. If APPLY is true, add the verification result (pass, or the failing output), and list each edit in a file that you recorded in Step 1 with uncommitted changes. End with one line for each area: its finding count and its worst finding.
 
 ## Review areas
 
-The first four areas are the code group. The last three areas are the other group.
+The first three areas are the code group. The next three areas are the other group. The last area is Approach.
 
 **Bugs**: Defects that make the code do the wrong thing. Crashes, wrong results, null and undefined cases, off-by-one errors, race conditions, missing awaits, unhandled rejections, incorrect error handling, data loss, security holes (injection, missing auth or ownership checks, data that leaks between users), and resource leaks.
-
-**Over-complexity**: Code that is more complex than the problem needs. Existing repo helpers that the change does not use, dead code, unused parameters or options, deep nesting that early returns can remove, and stored state that can be derived. Each fix must keep the same behavior. Smells (judgement calls):
-- Duplicated Code: the same logic in more than one hunk or file. Fix: extract it and call it from each place.
-- Speculative Generality: abstractions, parameters, or hooks for needs that the requirements do not have. Fix: remove them and inline.
-- Middle Man: a function or class that mostly passes calls on. Fix: call the real target directly.
-- Repeated Switches: the same `switch` or `if` chain on the same value in more than one place. Fix: one shared map or function.
-- Message Chains: long `a.b().c().d()` navigation that the caller must know. Fix: one method on the first object.
-- Doesn't make sense: "why shouldn't this be another way?", "what the heck?" type things, where something could be done another way to be slightly better, cleaner, or simpler
 
 **Best practices**: Good practice for the languages, frameworks, and libraries in use. Type safety, correct use of framework APIs and lifecycles, performance (N+1 queries, missing indexes, heavy work in hot paths, extra change detection), transactions where data must stay consistent, input validation at trust boundaries, accessibility, and deprecated APIs. If a claim depends on current library behavior, do a web search to confirm it. Smells (judgement calls):
 - Feature Envy: a function that uses the data of another module more than its own. Fix: move it to that data.
@@ -225,7 +251,7 @@ Names must be direct, clear, and descriptive. A reader who is new to the code, a
 - Requirements that look implemented but are wrong. Give the requirement number.
 - Behavior that no requirement asked for (scope creep).
 - Gaps in the flow: a backend change with no frontend path (or the reverse), callers that were not updated, missing i18n keys, missing migrations or generated types, platforms the code runs on that the change does not handle, and UI states that are not handled (loading, empty, error, offline).
-If there are no requirements, report only the gaps in the flow, and say "No requirements available."
+If both requirement lists say "None available.", report only the gaps in the flow, and say "No requirements available."
 
 **Related code**: Code outside the diff that is similar to the changed code and must change with it, so that the codebase stays consistent. This applies to internal code and to user-facing code. Usually no import or call connects this code to the change, so you will not find it if you only follow references out from the diff. Do these steps:
 1. List each item that the change adds or changes. Examples: a field, type, enum value, parameter, option, function, procedure, route, job handler, setting, error behavior, UI action, text string, or rule.
@@ -235,6 +261,7 @@ If there are no requirements, report only the gaps in the flow, and say "No requ
    - Copy: the same knowledge kept in another place. A list, enum, schema, type, validation rule, default value, or text in another package or file.
    - Contract: code that expects a convention that the change affects. Error format, response shape, pagination, auth and ownership checks, naming.
    - Surface: each place where a user or a caller meets the changed area, also where no similar code exists yet. Examples: view, edit, print, share, export, import, search, public API, each platform the code runs on, emails, and background jobs.
+   - Leftover: code that the change makes unused. Files, exports, functions, types, CSS, i18n keys, settings, and calls. The change it must get is removal.
 3. For each peer, decide if it must get the same change. Report each missed peer as a finding. The evidence is the peer, and how it differs from the changed code.
 
 Return this coverage table, with one row for each peer that you checked:
@@ -245,3 +272,23 @@ Return this coverage table, with one row for each peer that you checked:
 Status is one of: "changed", "not needed: {reason}", or "missed: finding {n}".
 
 **Repo practice adherence**: Rules in CLAUDE.md, other documented standards (for example `CONTRIBUTING.md`), and patterns that the repo sets. File placement, package boundaries, import paths, file names and exports, areas where new code must not go, i18n rules, typecast rules, and the patterns of similar existing features (find them and compare). A broken documented rule is a violation. A difference from an undocumented pattern is a judgement call.
+
+**Approach**: Whether the change solves the problem the way high quality engineering would. You are the skeptic. Doubt the approach, its assumptions, and the agent requirements. Do not accept the design of the change because it works. Do these steps:
+1. Read the requirements before you read the diff. Write down how you would meet them if you designed the code for them from the start. Your design can change code under the change.
+2. Read the diff and compare it with your design.
+3. List the assumptions of the change. Examples: the shape of the data, how callers use the code, the limits of a library, and the reason that a step is necessary. Check each assumption in the code or the docs.
+4. Ask these questions of the full change and of each part of it:
+   - Is there a better approach, also one that shares no structure with the diff?
+   - Would the task be easier, clearer, or more robust if code under the change was different? Examples: a shared type, the data model, a helper, a module boundary, or the order of a flow.
+   - Is the change necessary at all?
+   - Is each part worth the complexity that it adds?
+   - Does an agent requirement make the solution worse? Would a change to it, or its removal, give a better solution?
+   - Does a user requirement force a clearly worse design? Would a small change to it give a much better solution?
+5. For each difference between your design and the diff, find what the diff loses because of its design. Examples: a false assumption, a case or caller that the approach does not handle, a requirement that it meets only partly, a weak point that breaks when nearby code changes, or a cost that the alternative removes. If the diff loses nothing, the difference is not a finding.
+6. Find where the approach makes future changes difficult. Report only these two cases:
+   - The approach blocks a next change that the repo already shows. Examples: a TODO, an open issue, the PR body, a requirement that says "for now", or a second case that already exists in parallel code.
+   - The approach locks in a decision that is expensive to change later, such as a database schema, a stored data format, a public API, or a URL. Report these also without a known future need, because a fix later costs a migration.
+   A future need with no evidence in the repo is speculative.
+
+Report each hole in the approach. Give the alternative that closes it as the fix. An alternative that only differs from the diff is not a finding. The size of the alternative is not a reason to leave a finding out. For each finding, give the files that the alternative changes outside the diff, and what it costs. For a requirement change, give the requirement number and what the change removes. Leave duplication to "Related code". Leave bugs, style, and best practices to the other areas.
+
