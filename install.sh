@@ -54,8 +54,14 @@ mkdir -p "$HOME/.claude/output-styles" "$HOME/.claude/skills"
 ln -sf "$DOTFILES_DIR/claude/settings.json" "$HOME/.claude/settings.json"
 ln -sf "$DOTFILES_DIR/claude/CLAUDE.md" "$HOME/.claude/CLAUDE.md"
 ln -sf "$DOTFILES_DIR/claude/output-styles/plainspoken.md" "$HOME/.claude/output-styles/plainspoken.md"
-ln -sfn "$DOTFILES_DIR/claude/skills/review-changes" "$HOME/.claude/skills/review-changes"
-ln -sfn "$DOTFILES_DIR/claude/skills/grill-me" "$HOME/.claude/skills/grill-me"
+for src in "$DOTFILES_DIR"/claude/skills/*/; do
+  src="${src%/}"
+  target="$HOME/.claude/skills/$(basename "$src")"
+  if [ -d "$target" ] && [ ! -L "$target" ]; then
+    rm -rf "$target"
+  fi
+  ln -sfn "$src" "$target"
+done
 "$HOME/.local/bin/claude" plugin marketplace add SergioGhisler/cc-inline-images-mod
 "$HOME/.local/bin/claude" plugin install inline-images@cc-inline-images-mod
 
