@@ -39,6 +39,10 @@ mkdir -p ~/.local/bin
 wget https://github.com/tree-sitter/tree-sitter/releases/download/v0.27.2/tree-sitter-linux-x64.gz -O - | gunzip > ~/.local/bin/tree-sitter
 chmod +x ~/.local/bin/tree-sitter
 
+# diff-webui
+wget https://github.com/julianpoy/diff-webui/releases/download/v0.2.0/diff-webui-linux-x64.tar.gz -O - | tar -xz -C ~/.local/bin diff-webui
+chmod +x ~/.local/bin/diff-webui
+
 mkdir -p "$HOME/.config/nvim"
 ln -sf "$DOTFILES_DIR/init.lua" "$HOME/.config/nvim/init.lua"
 
