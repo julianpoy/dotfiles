@@ -13,6 +13,7 @@
     "ask": [
       "Bash(git commit *)",
       "Bash(git push *)",
+      "Bash(git rebase *)",
       "Bash(gh pr create *)",
       "Bash(kubectl:*)",
       "Bash(gcloud:*)",
@@ -26,6 +27,7 @@
   },
   "autoMode": {
     "hard_deny": [
+      "$defaults",
       "Never allow PRs to be created without checking historical PR style",
       "Never change git configuration",
       "Never create git tags",
