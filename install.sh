@@ -32,6 +32,7 @@ sudo rm -rf ~/.neovim-bin
 mkdir ~/.neovim-bin
 wget https://github.com/neovim/neovim/releases/download/v0.12.7/nvim-linux-x86_64.tar.gz -O ~/.neovim-bin/nvim-linux-x86_64.tar.gz
 sudo tar -C ~/.neovim-bin -xzf ~/.neovim-bin/nvim-linux-x86_64.tar.gz
+rm -f ~/.neovim-bin/nvim-linux-x86_64.tar.gz
 fish -c "alias vim='~/.neovim-bin/nvim-linux-x86_64/bin/nvim' && funcsave vim"
 fish -c "alias nvim='~/.neovim-bin/nvim-linux-x86_64/bin/nvim' && funcsave nvim"
 git config --global core.editor "~/.neovim-bin/nvim-linux-x86_64/bin/nvim"
