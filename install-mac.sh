@@ -13,8 +13,8 @@ fish -c "fish /tmp/fish-aliases.sh"
 
 # NVM
 fish -c "fisher install jorgebucaran/nvm.fish"
-fish -c "set --universal nvm_default_packages yarn nx neovim typescript"
-$DOTFILES_URI/nvmInstallVersion.sh 24.22
+fish -c "set --universal nvm_default_packages nx neovim typescript"
+$DOTFILES_URI/nvmInstallVersion.sh 26.15
 
 # NeoVim
 git config --global core.editor "nvim"
