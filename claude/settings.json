@@ -50,7 +50,8 @@
   "workflowKeywordTriggerEnabled": false,
   "enabledPlugins": {
     "typescript-lsp@claude-plugins-official": false,
-    "inline-images@cc-inline-images-mod": true
+    "inline-images@cc-inline-images-mod": true,
+    "cc-plugin-plan@builtin": false
   },
   "extraKnownMarketplaces": {
     "cc-inline-images-mod": {
