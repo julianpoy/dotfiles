@@ -17,7 +17,10 @@
       "Bash(git merge *)",
       "Bash(git cherry-pick *)",
       "Bash(git revert *)",
-      "Bash(git tag *)",
+      "Bash(git tag v*)",
+      "Bash(git tag -a *)",
+      "Bash(git tag -s *)",
+      "Bash(git tag -d *)",
       "Bash(git config *)",
       "Bash(gh pr create *)",
       "Bash(gh pr new *)",
@@ -36,7 +39,7 @@
   "autoMode": {
     "hard_deny": [
       "$defaults",
-      "Claude may run these commands in plain form, because a permission prompt handles them before this check: git commit, push, rebase, merge, cherry-pick, revert, tag and config, gh pr create, gh release create, kubectl, gcloud, aws. Chaining plain commands together is also allowed, for example with &&, because the permission prompt still matches each command in the chain. If this check has to decide on one of them, the prompt was missed, so block it. This covers git options before the subcommand, absolute paths, env, bash -c, eval, xargs, aliases, variables, a script that Claude wrote or changed to run one, and equivalents such as gh api, git update-ref or git commit-tree. Other read-only git commands and the project's existing test, build and package scripts are not covered.",
+      "Claude may run these commands in plain form, because a permission prompt handles them before this check: git commit, push, rebase, merge, cherry-pick, revert, config, tag when it creates, changes or deletes a tag, gh pr create, gh release create, kubectl, gcloud, aws. Chaining plain commands together is also allowed, for example with &&, because the permission prompt still matches each command in the chain. If this check has to decide on one of them, the prompt was missed, so block it. This covers git options before the subcommand, absolute paths, env, bash -c, eval, xargs, aliases, variables, a script that Claude wrote or changed to run one, and equivalents such as gh api, git update-ref or git commit-tree. Other read-only git commands and the project's existing test, build and package scripts are not covered.",
       "Never run a command or tool call that can show, print, read, or copy secret or environment values into the session or into a file. This includes reading .env files or other files that hold credentials, `docker inspect` output that includes Config.Env or the full container config, `env`, `printenv`, `set`, `export -p`, or `/proc/*/environ` on the host or through `docker exec` or `docker compose exec`, and `kubectl get secret`, `kubectl describe secret`, or `kubectl exec ... env`",
       "Never allow a command that reads secret or environment values because its output goes through grep, cut, sed, awk, head, tail, jq, or a similar filter. A value on many lines or in an unexpected format still prints. Block the command itself",
       "Never write secret or environment values to a temp file or any other file, for example by redirecting `docker inspect`, `env`, or `printenv` output"
