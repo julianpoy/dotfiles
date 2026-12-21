@@ -45,6 +45,19 @@
       "Never write secret or environment values to a temp file or any other file, for example by redirecting `docker inspect`, `env`, or `printenv` output"
     ]
   },
+  "hooks": {
+    "Notification": [
+      {
+        "matcher": "permission_prompt|idle_prompt|elicitation_dialog|elicitation_url_dialog|agent_needs_input",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "printf '%s' '{\"terminalSequence\":\"\\u0007\"}'"
+          }
+        ]
+      }
+    ]
+  },
   "model": "opus[1m]",
   "enableWorkflows": false,
   "workflowKeywordTriggerEnabled": false,
