@@ -4,7 +4,11 @@ input="$(cat)"
 title="$(jq -r '.session_title // empty' <<< "$input")"
 
 if [ -z "$title" ]; then
-  prompt="$(jq -r '.prompt[:2000] | gsub("@"; "")' <<< "$input")"
+  prompt="$(jq -r '(.prompt // "")[:2000] | gsub("@"; "")' <<< "$input")"
+  if [ -z "$prompt" ]; then
+    exit 0
+  fi
+
   title="$(printf 'First message of the session:\n\n%s' "$prompt" | claude -p \
     --safe-mode \
     --model haiku \
