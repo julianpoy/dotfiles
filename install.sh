@@ -69,10 +69,11 @@ fish -c "alias tmux='~/.local/bin/tmux-5522' && funcsave tmux"
 # Claude config
 retry bash -o pipefail -c "curl -fsSL https://claude.ai/install.sh | bash"
 echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.config/fish/config.fish
-mkdir -p "$HOME/.claude/output-styles" "$HOME/.claude/skills"
+mkdir -p "$HOME/.claude/output-styles" "$HOME/.claude/skills" "$HOME/.claude/hooks"
 ln -sf "$DOTFILES_DIR/claude/settings.json" "$HOME/.claude/settings.json"
 ln -sf "$DOTFILES_DIR/claude/CLAUDE.md" "$HOME/.claude/CLAUDE.md"
 ln -sf "$DOTFILES_DIR/claude/output-styles/plainspoken.md" "$HOME/.claude/output-styles/plainspoken.md"
+ln -sf "$DOTFILES_DIR/claude/hooks/name-session.sh" "$HOME/.claude/hooks/name-session.sh"
 for src in "$DOTFILES_DIR"/claude/skills/*/; do
   src="${src%/}"
   target="$HOME/.claude/skills/$(basename "$src")"

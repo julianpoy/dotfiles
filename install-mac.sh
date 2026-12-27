@@ -46,10 +46,12 @@ chmod +x $HOME/.local/bin/diff-webui
 fish -c "fish_add_path $HOME/.local/bin"
 
 # Claude config
-mkdir -p $HOME/.claude/output-styles $HOME/.claude/skills/review-changes $HOME/.claude/skills/grill-me
+mkdir -p $HOME/.claude/output-styles $HOME/.claude/skills/review-changes $HOME/.claude/skills/grill-me $HOME/.claude/hooks
 curl -fsSL --retry 7 $DOTFILES_URI/raw/master/claude/settings.json -o $HOME/.claude/settings.json
 curl -fsSL --retry 7 $DOTFILES_URI/raw/master/claude/CLAUDE.md -o $HOME/.claude/CLAUDE.md
 curl -fsSL --retry 7 $DOTFILES_URI/raw/master/claude/output-styles/plainspoken.md -o $HOME/.claude/output-styles/plainspoken.md
+curl -fsSL --retry 7 $DOTFILES_URI/raw/master/claude/hooks/name-session.sh -o $HOME/.claude/hooks/name-session.sh
+chmod +x $HOME/.claude/hooks/name-session.sh
 curl -fsSL --retry 7 $DOTFILES_URI/raw/master/claude/skills/review-changes/SKILL.md -o $HOME/.claude/skills/review-changes/SKILL.md
 curl -fsSL --retry 7 $DOTFILES_URI/raw/master/claude/skills/grill-me/SKILL.md -o $HOME/.claude/skills/grill-me/SKILL.md
 retry claude plugin marketplace add SergioGhisler/cc-inline-images-mod
