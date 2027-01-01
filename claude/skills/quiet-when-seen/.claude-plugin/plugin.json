@@ -1,5 +1,5 @@
 {
   "name": "quiet-when-seen",
-  "version": "0.1.0",
-  "description": "Skips the idle bell when you already saw the reply"
+  "version": "0.2.0",
+  "description": "Skips the bell when you are looking at the terminal as claude finishes"
 }
