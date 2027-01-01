@@ -29,7 +29,7 @@ fish -c "fish /tmp/fish-aliases.sh"
 retry fish -c "fisher install jorgebucaran/nvm.fish"
 fish -c "set --universal nvm_default_packages nx neovim typescript"
 curl -fsSL --retry 7 $DOTFILES_URI/raw/master/nvmInstallVersion.sh -o /tmp/nvmInstallVersion.sh
-retry fish /tmp/nvmInstallVersion.sh v26.15
+retry fish /tmp/nvmInstallVersion.sh v26.15.1
 
 # NeoVim
 git config --global core.editor "nvim"
@@ -41,7 +41,7 @@ curl -fsSL --retry 7 $DOTFILES_URI/raw/master/.tmux.conf -o $HOME/.tmux.conf
 
 # diff-webui
 mkdir -p $HOME/.local/bin
-curl -fsSL --retry 7 https://github.com/julianpoy/diff-webui/releases/download/v0.2.0/diff-webui-darwin-arm64.tar.gz | tar -xz -C $HOME/.local/bin diff-webui
+curl -fsSL --retry 7 https://github.com/julianpoy/diff-webui/releases/latest/download/diff-webui-darwin-arm64.tar.gz | tar -xz -C $HOME/.local/bin diff-webui
 chmod +x $HOME/.local/bin/diff-webui
 fish -c "fish_add_path $HOME/.local/bin"
 

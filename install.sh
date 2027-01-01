@@ -55,7 +55,7 @@ curl -fsSL --retry 7 https://github.com/tree-sitter/tree-sitter/releases/downloa
 chmod +x ~/.local/bin/tree-sitter
 
 # diff-webui
-curl -fsSL --retry 7 https://github.com/julianpoy/diff-webui/releases/download/v0.2.0/diff-webui-linux-x64.tar.gz | tar -xz -C ~/.local/bin diff-webui
+curl -fsSL --retry 7 https://github.com/julianpoy/diff-webui/releases/latest/download/diff-webui-linux-x64.tar.gz | tar -xz -C ~/.local/bin diff-webui
 chmod +x ~/.local/bin/diff-webui
 
 mkdir -p "$HOME/.config/nvim"
