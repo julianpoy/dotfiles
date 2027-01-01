@@ -54,6 +54,10 @@ curl -fsSL --retry 7 $DOTFILES_URI/raw/master/claude/hooks/name-session.sh -o $H
 chmod +x $HOME/.claude/hooks/name-session.sh
 curl -fsSL --retry 7 $DOTFILES_URI/raw/master/claude/skills/review-changes/SKILL.md -o $HOME/.claude/skills/review-changes/SKILL.md
 curl -fsSL --retry 7 $DOTFILES_URI/raw/master/claude/skills/grill-me/SKILL.md -o $HOME/.claude/skills/grill-me/SKILL.md
+mkdir -p $HOME/.claude/skills/quiet-when-seen/.claude-plugin $HOME/.claude/skills/quiet-when-seen/hooks
+curl -fsSL --retry 7 $DOTFILES_URI/raw/master/claude/skills/quiet-when-seen/.claude-plugin/plugin.json -o $HOME/.claude/skills/quiet-when-seen/.claude-plugin/plugin.json
+curl -fsSL --retry 7 $DOTFILES_URI/raw/master/claude/skills/quiet-when-seen/hooks/hooks.json -o $HOME/.claude/skills/quiet-when-seen/hooks/hooks.json
+curl -fsSL --retry 7 $DOTFILES_URI/raw/master/claude/skills/quiet-when-seen/hooks/register.ts -o $HOME/.claude/skills/quiet-when-seen/hooks/register.ts
 retry claude plugin marketplace add SergioGhisler/cc-inline-images-mod
 retry claude plugin install inline-images@cc-inline-images-mod
 

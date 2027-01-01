@@ -111,7 +111,7 @@
   "autoMemoryEnabled": false,
   "skipWorkflowUsageWarning": true,
   "theme": "dark-daltonized",
-  "preferredNotifChannel": "ghostty",
+  "preferredNotifChannel": "notifications_disabled",
   "autoCompactEnabled": true,
   "idleCompaction": false,
   "remoteControlAtStartup": true,
